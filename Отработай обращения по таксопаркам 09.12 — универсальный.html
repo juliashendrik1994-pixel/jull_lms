@@ -1,0 +1,117 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Практика · Жалобы на таксопарки</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eee5fb;color:#323537;font:16px/1.5 system-ui,sans-serif}main{max-width:850px;margin:auto;padding:clamp(12px,3vw,32px)}header{margin-bottom:16px}.track{display:flex;gap:6px;margin:10px 0 16px}.track i{height:5px;background:#d7c7e9;flex:1;border-radius:5px}.track i.on{background:#7f30e3}h1{font-size:clamp(23px,4vw,32px);margin:3px 0;line-height:1.2}h2{font-size:19px;margin:0 0 8px}p{margin:6px 0 14px}small{color:#645971}section{background:white;padding:clamp(16px,3vw,25px);border-radius:18px}article{padding:14px 0;border-top:1px solid #e8e0ed}select,button,textarea{font:inherit;color:inherit}select,textarea{background:white;border:1px solid #958a9e;border-radius:9px;padding:9px;max-width:100%}button{padding:10px 16px;border-radius:10px;background:white;border:1px solid #c4b7d1;cursor:pointer;margin:5px 4px 4px 0}.primary{background:#7129c7;color:white;border-color:transparent}.result{margin-top:8px;color:#594665}.bad{color:#913e12}.good{color:#346023}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #9460ce;outline-offset:2px}ol{padding-left:26px}li{padding:5px}.shell{padding:0;overflow:hidden}.head,.meta,.compose{padding:13px 19px}.head{border-bottom:1px solid #eee}.meta{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:14px}.status{background:#ffe9f6;color:#88316b;padding:3px 9px;border-radius:5px}.feed{background:linear-gradient(155deg,#cdf7f2,#e4d5f3);padding:16px;max-height:370px;overflow:auto;display:flex;flex-direction:column;gap:12px}.entry{max-width:85%}.sent{align-self:flex-end}.bubble{padding:9px 12px;background:#fff;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}.sent .bubble{background:#fdeafa}.entry small{display:block;margin-bottom:3px}.example-title{display:block;margin-bottom:12px}.example{background:#f4eefb;padding:14px;margin:10px 0;border-radius:10px;white-space:pre-line;overflow-wrap:anywhere}textarea{width:100%;min-height:90px;display:block;resize:vertical;margin:8px 0}label{display:block}button:disabled{opacity:.55;cursor:default}
+
+.result.good,.good:not(:empty){background:#e9f6ec;color:#205b34;border-radius:8px;padding:9px 12px}
+.order-list{list-style:none;padding:0}.step{position:relative;border:1px solid #c9bed6;border-radius:10px;background:white;display:flex;align-items:center;gap:9px;margin:9px 0;padding:11px}.step[draggable=true]{cursor:grab}.grip{color:#685476}.number{font-weight:700}.actions{margin-left:auto;display:flex}.actions button{padding:6px;min-width:32px;margin:1px}.before{box-shadow:0 -3px #7f30e3}.after{box-shadow:0 3px #7f30e3}.correction{background:#f5effb;border-radius:10px;padding:14px;margin:12px 0}
+@media(max-width:520px){.step{flex-wrap:wrap}.step-text{flex:1}.actions{margin-left: auto}}
+blockquote{width:fit-content;max-width:100%;margin:8px 0 18px;padding:12px 24px;border:1px solid #c9a6f2;border-radius:32px;background:#f3eafa}
+.revision{background:#fff1ef;border-left:4px solid #a03939;color:#742828;padding:12px 16px;border-radius:9px;margin:12px 0}.revision ul{margin:6px 0;padding-left:22px}.revision li{padding:1px}.revision p{margin:8px 0 0}.compose textarea[aria-invalid=true]{border:2px solid #a03939}.task-instruction{background:#7F30E3;border-left:4px solid #7F30E3;border-radius:8px;padding:12px 16px;margin:6px 0 18px;font-weight:600;color:#FFFFFF}.compose .task-instruction{display:block;margin:8px 0 12px}.order-instruction{background:#6320B7;border-left:0;padding:16px 20px}.order-instruction p{margin:0}.order-instruction p:first-child{font-weight:500}.order-instruction blockquote{width:auto;margin:6px 0 12px;padding:0 0 12px;border:0;border-bottom:1px solid #ffffff55;border-radius:0;background:transparent;color:inherit;font-weight:400}</style><main><header><small id="count"></small><div class="track" aria-hidden="true"><i></i><i></i><i></i></div><h1 tabindex="-1"></h1></header><div id="app"></div></main><script>
+const items=[
+['Таксопарк обещал перевести деньги ещё вчера. До сих пор ничего не получил, в парке говорят ждать, но не объясняют причину.',2,'Водитель сообщает о нарушенном обещании и уже обращался за объяснением. Передай информацию супервайзеру.'],
+['У меня снова запросили фотографии документов. Почему нужно отправлять их ещё раз?',0,'Водитель спрашивает о порядке проверки документов. Объясни его по действующей инструкции.'],
+['Мою заявку отклонили. Подскажите, по какой причине?',1,'Чтобы ответить на вопрос о конкретной заявке, проверь доступные сведения.'],
+['В таксопарке сказали, что мою заявку отклонили, но не объяснили причину и отказались помочь.',2,'Водитель сообщил, что парк отказался помочь. Передай жалобу супервайзеру.']];
+const types=['Консультация','Уточнение / проверка','Жалоба на таксопарк'];
+const steps=['Прочитать переписку и выяснить, куда водитель уже обращался и получил ли ответ','Указать в сообщении ID водителя и суть жалобы на новый парк. Со слов водителя, он отправил заявку и пытался связаться с парком, но ответа не получил','Передать информацию супервайзеру'];
+const app=document.querySelector('#app'),title=document.querySelector('h1');
+function stage(n,name){document.querySelector('#count').textContent=n<=3?'Задание '+n+' из 3':'Практика завершена';title.textContent=name;document.querySelectorAll('.track i').forEach((e,i)=>e.classList.toggle('on',i<n));title.focus()}
+function btn(id,text){return '<button type="button" class="primary" id="'+id+'">'+text+'</button>'}
+function click(id,fn){document.getElementById(id).onclick=fn}
+function classify(){stage(1,'Распредели обращения');app.innerHTML='<section><p class="task-instruction">Прочитай каждое сообщение и выбери тип обращения.</p>'+items.map(([q],i)=>'<article><label>'+q+'<br><select data-case="'+i+'"><option value="">Выбери тип</option>'+types.map((t,j)=>'<option value="'+j+'">'+t+'</option>').join('')+'</select></label><div class="result" id="r'+i+'"></div></article>').join('')+btn('check','Проверить')+'<div role="status" id="review"></div></section>';click('check',()=>{let total=0;app.querySelectorAll('select').forEach((el,i)=>{const ok=el.value===String(items[i][1]);el.disabled=ok;const r=document.getElementById('r'+i);r.className='result '+(ok?'good':'bad');r.textContent=el.value===''?'Выбери тип обращения.':(ok?'Верно. ':'Попробуй ещё раз. ')+items[i][2];if(ok)total++});const review=document.getElementById('review');review.textContent='Верно: '+total+' из '+items.length+'.';if(total===items.length){review.className='good';document.getElementById('check').hidden=true;review.insertAdjacentHTML('beforeend','<br>'+btn('next','К порядку действий'));click('next',order)}})}
+function order(){
+  stage(2,'Восстанови порядок действий');
+  const sequence=[2,0,1];
+  app.innerHTML='<section><div class="task-instruction order-instruction"><p>Водитель пишет:</p><blockquote>«Отправил заявку на переход. Пытался связаться с новым таксопарком, но они не отвечают».</blockquote><p>Расставь действия по порядку. Перетаскивай карточки или используй стрелки ↑ и ↓. Затем нажми «Проверить».</p></div><ol class="order-list"></ol>'+btn('verify','Проверить')+'<div id="feedback" role="status"></div></section>';
+  const list=app.querySelector('.order-list');
+  let dragged=null;
+  function move(from,to){
+    sequence.splice(to,0,sequence.splice(from,1)[0]);
+    render();
+  }
+  function render(){
+    list.innerHTML=sequence.map((id,i)=>'<li class="step" draggable="true"><span class="grip" aria-hidden="true">⠿</span><span class="number">'+(i+1)+'.</span><span class="step-text">'+steps[id]+'</span><span class="actions">'+[-1,1].map(d=>'<button aria-label="Переместить шаг '+(i+1)+(d<0?' вверх':' вниз')+'" '+(i+d<0||i+d>=sequence.length?'disabled':'')+'>'+ (d<0?'↑':'↓')+'</button>').join('')+'</span></li>').join('');
+    Array.from(list.children).forEach((row,i)=>{
+      row.querySelectorAll('button').forEach((button,j)=>button.onclick=()=>{
+        const to=i+(j?1:-1);
+        move(i,to);
+        list.children[to].querySelector('button:enabled').focus();
+      });
+      row.ondragstart=e=>{dragged=i;e.dataTransfer.setData('text/plain',String(i));e.dataTransfer.effectAllowed='move'};
+      const below=e=>e.clientY>row.getBoundingClientRect().top+row.offsetHeight/2;
+      row.ondragover=e=>{if(dragged===null)return;e.preventDefault();row.classList.toggle('after',below(e));row.classList.toggle('before',!below(e))};
+      row.ondragleave=()=>row.classList.remove('before','after');
+      row.ondrop=e=>{e.preventDefault();if(dragged===null)return;const slot=i+Number(below(e));move(dragged,slot-Number(slot>dragged));dragged=null};
+      row.ondragend=()=>{dragged=null;list.querySelectorAll('.step').forEach(r=>r.classList.remove('before','after'))};
+    });
+  }
+  render();
+  click('verify',()=>{
+    const correct=sequence.every((id,i)=>id===i);
+    list.querySelectorAll('.step').forEach(row=>{row.draggable=false;row.querySelector('.actions').remove();row.querySelector('.grip').remove()});
+    document.getElementById('verify').hidden=true;
+    document.getElementById('feedback').innerHTML=(correct?'<p class="good">Верно. Все действия на своих местах.</p>':'<div class="correction"><h2>Правильный порядок действий</h2><ol>'+steps.map(step=>'<li>'+step+'</li>').join('')+'</ol></div>')+btn('next','Продолжить');
+    click('next',chat);
+  });
+}
+const prompts=['При проверке выяснилось, что мой идентификационный номер указан неправильно. Что делать?','Я уже просил таксопарк исправить ошибку, но мне не помогают.'];
+const examples=['Здравствуйте!<br><br>Подскажите, пожалуйста, вы уже обращались в таксопарк по поводу ошибки? Если да, что вам ответили?','Понимаю, что ситуация неприятная. Чтобы разобраться в ней, передам ваш вопрос коллегам. Как только получим ответ, сразу вернёмся к вам.','Жалоба на таксопарк. ID водителя — 104582. По словам водителя, при проверке обнаружилась ошибка в идентификационном номере. Он попросил парк исправить данные, но помощи не получил.'];
+const goals=['Уточни, что водитель уже сделал. Для этого не нужен сам идентификационный номер.','Учти, что водитель уже обращался в парк. Объясни следующий шаг без обещания срока исправления.','Проверь ID, укажи, что это жалоба на парк, и передай факты со слов водителя.'];
+function safe(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function quality(answer, turn) {
+  const t=answer.toLowerCase().replace(/ё/g,'е');
+  const words=t.match(/[а-яa-z]+/g)||[];
+  const issues=[];
+  const profanity=/(?:^|[^а-яa-z])(?:бля(?:д[ьи][а-я]*|ть|ха)?|сука|суки|сучка|хуй[а-я]*|ху[еяийю][а-я]*|пизд[а-я]*|еб(?:ать|ан[а-я]*|уч[а-я]*|ал[а-я]*|ись|ет|у|ешь)|заеб[а-я]*|наеб[а-я]*|выеб[а-я]*|уеб[а-я]*|долбоеб[а-я]*|мудак[а-я]*|мудил[а-я]*|нахуй|похуй|fuck[a-z]*|shit)(?=$|[^а-яa-z])/iu;
+  if(profanity.test(t)) issues.push('Убери нецензурную или оскорбительную лексику. Используй нейтральные профессиональные формулировки.');
+  const unique=new Set(words);
+  const hasVerb=/обраща|обрати|связ|писа|напис|звони|ответил|сказал|помог|просил|переда|направ|сообщ|исправ|обнаруж|понима|сожале|уточн|получ|провер|подскаж|указ|пиш|говор|выясн|подключ/.test(t);
+  if(words.length< (turn===2?7:5) || unique.size<4 || !hasVerb || /(.)\1{5,}/u.test(t) || (words.length>=6 && unique.size/words.length<0.35)) issues.push('Сформулируй связное сообщение, а не набор слов или повторяющихся символов.');
+  return issues;
+}
+function languageNotes(answer) {
+  const fixes={'пожалуста':'пожалуйста','пожайлуста':'пожалуйста','здраствуйте':'здравствуйте','здарствуйте':'здравствуйте','обращяли':'обращали','обращялся':'обращался','таксапарк':'таксопарк','таксопрак':'таксопарк','каллегам':'коллегам','колегам':'коллегам','извените':'извините','извеняюсь':'извиняюсь','неправельно':'неправильно','ошыпка':'ошибка','супервайзиру':'супервайзеру','супервайзерру':'супервайзеру','севодня':'сегодня','передом':'передам'};
+  const words=answer.toLowerCase().match(/[а-яё]+/g)||[];
+  return [...new Set(words)].filter(w=>Object.prototype.hasOwnProperty.call(fixes,w)).map(w=>'Проверь написание: «'+w+'» → «'+fixes[w]+'».');
+}
+function assess(turn, answer) {
+  const t = answer.toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ');
+  const park = /парк/.test(t);
+  const contact = /обраща|обрати|связ|писа|напис|звони|сообщали|просил/.test(t);
+  const reply = /ответ|сказа|помог|отреагир|сообщили|результат|реакц/.test(t);
+  const error = /ошиб|неверн|некоррект|неправил|неточн|исправ/.test(t);
+  const findings = quality(answer, turn);
+  function check(ok, hint) { if (!ok) findings.push(hint); }
+  if (turn === 0) {
+    check(park && contact, 'Уточни, обращался ли водитель в таксопарк по поводу ошибки.');
+    check(reply, 'Спроси, что ответил парк, если водитель уже обращался.');
+  } else if (turn === 1) {
+    check(((error || park || /данны|провер|помощ|помог/.test(t)) && /понима|сожале|жаль|простите|извин|уже|отказ|не помог|не исправ|меша|не уда/.test(t)) || /понима[а-я]*[^.!?]{0,100}(?:неприят|беспокой|возмущ|пережив|сложн|трудн|огорч)|сожале[а-я]*|мне жаль|ситуаци[а-я]*[^.!?]{0,40}неприят/.test(t), 'Учти, что водитель уже просил исправить данные. Покажи, что понял его ситуацию.');
+    check(/переда|передаю|передад|направ|сообщу|сообщим|обращусь|свяжусь|подключ/.test(t) && /коллег|специалист|ответствен|команд/.test(t), 'Объясни водителю следующий шаг — информацию о ситуации получат коллеги.');
+  } else {
+    check(/(?:^|\D)104582(?:\D|$)/.test(t), 'Укажи ID водителя из шапки чата — 104582.');
+    check(park && /жалоб|жалует/.test(t), 'Обозначь, что это жалоба на таксопарк.');
+    check(/(?:^|[^а-я])пин(?:[^а-я]|$)|\bpin\b|идентификационн[а-я]*\s+номер[а-я]*/.test(t) && error, 'Укажи, какую ошибку обнаружили при проверке идентификационного номера.');
+    check(/со слов|словам|водитель (?:сообщ|пиш|рассказ|говор|утвержд|указ)|сообщению водителя/.test(t), 'Отметь, что об обстоятельствах известно со слов водителя.');
+    check(/отказ|не (?:помог|помога|исправ|оказ|отреагир|получил помощи)|без (?:помощи|результата)|помощи не/.test(t), 'Опиши результат обращения в парк — водитель попросил исправить данные и помощи не получил.');
+  }
+  if (turn < 2) {
+    check(!/(?:пришлите|укажите|назовите|напишите|отправьте|предоставьте)\s+(?:(?:пожалуйста|ваш|свой|сам|мне)\s+){0,3}(?:пин|pin|идентификационн[а-я]*\s+номер[а-я]*)/i.test(t.replace(/[,]/g,'')), 'Убери просьбу прислать сам идентификационный номер. Для этого обращения он не нужен.');
+  }
+  if (turn === 1) {
+    check(!/(?:обратитесь|напишите|позвоните)\s+(?:еще раз\s+|снова\s+)?(?:в |своему )?(?:таксо)?парк/.test(t), 'Убери совет снова обратиться в парк. Водитель уже это сделал.');
+    check(!/(?:исправим|исправят|исправлю|исправлен)[^.!?]{0,45}(?:сегодня|завтра|минут|час|дн)|(?:сегодня|завтра|в течение [^.!?]{1,18})[^.!?]{0,35}исправ/.test(t), 'Убери обещание срока исправления. Срок пока неизвестен.');
+  }
+  return findings;
+}
+
+function chat(){stage(3,'Отработай обращение');let turn=0,review=false;const answers=['','',''];function bubble(who,t,mine=false){return '<div class="entry '+(mine?'sent':'')+'"><small>'+who+'</small><div class="bubble">'+safe(t)+'</div></div>'}
+function draw(){
+const issues=assess(turn,answers[turn]);
+const notes=languageNotes(answers[turn]);
+ const sample='<div class="example"><b class="example-title">'+(turn===2?'Пример сообщения супервайзеру':'Пример ответа')+'</b>'+examples[turn]+'</div>';
+const feedback=(issues.length||notes.length)?'<div class="revision" role="status"><b>Что исправить</b><ul>'+issues.concat(notes).map(h=>'<li>'+safe(h)+'</li>').join('')+'</ul>'+(issues.length?'<p>Внеси исправления.</p>':'<p>Незначительные опечатки не мешают продолжить.</p>')+'</div>':'<p class="good" role="status">Основные детали учтены.</p>';
+let feed=bubble('Водитель',prompts[0]);if(turn>0||review)feed+=bubble('Ты',answers[0],true);if(turn>0)feed+=bubble('Водитель',prompts[1]);if(turn===2||turn===1&&review)feed+=bubble('Ты',answers[1],true);
+app.innerHTML='<section class="shell"><div class="head"><b>WB-Такси — Водитель</b> · ID 104582</div><div class="meta">Тема: данные профиля <span class="status">У вас в работе</span></div><div class="feed">'+feed+'</div><div class="compose">'+(review?'<h2>Обратная связь по твоему ответу</h2>'+(turn===2?'<b>Твоё сообщение супервайзеру</b><div class="bubble">'+safe(answers[2])+'</div>':'')+feedback+'<h2>Сверь свой текст с примером</h2>'+sample+'<button id="edit">Исправить ответ</button>'+(issues.length?'':btn('next',['Продолжить чат','Подготовить передачу','Завершить практику'][turn])):(answers[turn]?feedback+'<h2>Сверь свой текст с примером</h2>'+sample:'')+'<label class="task-instruction" for="text"><b>'+ (turn===2?'Напиши сообщение супервайзеру':'Ответь водителю своими словами')+'</b></label><textarea id="text" lang="ru" spellcheck="true" aria-invalid="'+Boolean(answers[turn]&&issues.length)+'" placeholder="Написать сообщение…">'+safe(answers[turn])+'</textarea>'+btn('send','Проверить')+'<div id="warn" role="status"></div>')+'</div></section>';const f=app.querySelector('.feed');f.scrollTop=f.scrollHeight;if(!review)click('send',()=>{const field=document.getElementById('text');if(!field.value.trim()){document.getElementById('warn').textContent='Сначала напиши сообщение.';field.focus();return}answers[turn]=field.value.trim();review=true;draw()});else{click('edit',()=>{review=false;draw();document.getElementById('text').focus()});if(!issues.length)click('next',()=>{if(++turn<3){review=false;draw()}else{stage(4,'Все задания пройдены');app.innerHTML='<section><p>Водитель сообщил, что уже просил парк исправить ошибку. Этой детали достаточно, чтобы передать жалобу супервайзеру.</p>'+btn('again','Пройти ещё раз')+'</section>';click('again',classify)}})}}draw()}
+classify();
+</script></html>
